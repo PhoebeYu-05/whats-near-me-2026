@@ -56,6 +56,9 @@ export default function WhatToEatPage() {
   const [error, setError] = useState<string | null>(null)
   const [distanceDialogOpen, setDistanceDialogOpen] = useState(true)
   const [typeDialogOpen, setTypeDialogOpen] = useState(false)
+  const [aiQuery, setAiQuery] = useState('')
+  const [aiAnswer, setAiAnswer] = useState('')
+  const [aiLoading, setAiLoading] = useState(false)
 
   // Get user location
   useEffect(() => {
@@ -233,6 +236,26 @@ export default function WhatToEatPage() {
     }
   }
 
+    const handleAskAI = async () => {
+    setAiLoading(true)
+    setAiAnswer('')
+    try {
+      const response = await fetch('/api/recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: aiQuery,
+          restaurants: filteredRestaurants.slice(0, 30).map(({ name, cuisine, distance }) => ({ name, cuisine, distance })),
+        }),
+      })
+      const data = await response.json()
+      setAiAnswer(data.answer || data.error)
+    } catch {
+      setAiAnswer('Something went wrong. Please try again.')
+    } finally {
+      setAiLoading(false)
+    }
+  }
   // Random restaurant selection
   const handleRandomSelect = () => {
     if (filteredRestaurants.length === 0) {
@@ -490,6 +513,26 @@ export default function WhatToEatPage() {
               </CardContent>
             </Card>
 
+            <Card>
+              <CardHeader>
+                <CardTitle>Ask AI</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="What do you feel like eating?"
+                    value={aiQuery}
+                    maxLength={300}
+                    onChange={(e) => setAiQuery(e.target.value)}
+                  />
+                  <Button onClick={handleAskAI} disabled={aiLoading || !aiQuery.trim()}>
+                    {aiLoading ? 'Thinking...' : 'Ask'}
+                  </Button>
+                </div>
+                {aiAnswer && <p className="whitespace-pre-wrap">{aiAnswer}</p>}
+              </CardContent>
+            </Card>
+            
             {/* Restaurant List */}
             <div className="relative">
               {loading && (
